@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acoustic dB Meter — Real-Time Sound Level &amp; Stream</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #090d16;
+      color: #e2e8f0;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e293b;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      margin-top: -5px;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e293b;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <div class="max-w-6xl mx-auto px-4 py-5 sm:px-6 lg:px-8 space-y-5">
+
+    <!-- Header & Primary Controls -->
+    <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:px-6 backdrop-blur">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Acoustic dB Meter</h1>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">IEC 61672-1</span>
+            <span id="statusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+              <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span id="statusText">READY</span>
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Raw Web Audio DSP (AGC/NS/EC disabled) · Real-time A/C/Z weighting &amp; Leq</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnMic" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition shadow-sm shadow-sky-500/20">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+          <span id="btnMicLabel">Start Mic</span>
+        </button>
+
+        <button id="btnSim" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Simulate realistic acoustic environments without a microphone">
+          <svg class="w-4 h-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.348 14.651a3.75 3.75 0 010-5.303m5.304 0a3.75 3.75 0 010 5.303m-7.425 2.122a6.75 6.75 0 010-9.546m9.546 0a6.75 6.75 0 010 9.546M5.106 18.894c-3.808-3.808-3.808-9.98 0-13.789m13.788 0c3.808 3.808 3.808 9.981 0 13.79M12 12h.008v.007H12V12z" />
+          </svg>
+          <span id="btnSimLabel">Simulate</span>
+        </button>
+
+        <button id="btnPause" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 border border-slate-700 transition">
+          <span id="btnPauseLabel">Pause</span>
+        </button>
+
+        <button id="btnReset" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          Reset
+        </button>
+
+        <button id="btnExport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Download session log as CSV">
+          Export CSV
+        </button>
+      </div>
+    </header>
+
+    <!-- Error / Permission Notice -->
+    <div id="alertBanner" class="hidden rounded-xl border px-4 py-3 text-sm flex items-start justify-between gap-3">
+      <div id="alertMessage" class="leading-relaxed"></div>
+      <button id="btnCloseAlert" type="button" class="text-xs font-semibold opacity-75 hover:opacity-100 shrink-0">Dismiss</button>
+    </div>
+
+    <!-- Primary Readout, Real-Life Context & Bar Level Meter -->
+    <section class="bg-slate-900/80 border border-slate-800/90 rounded-2xl p-5 sm:p-6 space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+
+        <!-- Digital Readout -->
+        <div class="lg:col-span-5 flex flex-col justify-between space-y-2">
+          <div class="flex items-center gap-2">
+            <span id="metricTag" class="mono text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">LAF</span>
+            <span id="zonePill" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Safe</span>
+            <span id="sampleRateTag" class="mono text-[11px] text-slate-500 ml-auto">-- Hz</span>
+          </div>
+
+          <div class="flex items-baseline gap-2.5">
+            <span id="dbValue" class="mono text-6xl sm:text-7xl font-bold tracking-tight text-white">--.-</span>
+            <span id="dbUnit" class="mono text-xl sm:text-2xl font-semibold text-slate-400">dBA</span>
+          </div>
+
+          <div class="text-xs text-slate-400 flex items-center gap-3 flex-wrap">
+            <span>Raw: <strong id="dbfsValue" class="mono text-slate-300">--.- dBFS</strong></span>
+            <span>·</span>
+            <span>Cal Offset: <strong id="calDisplay" class="mono text-slate-300">+94.0 dB</strong></span>
+          </div>
+        </div>
+
+        <!-- Real-Life Context Card -->
+        <div class="lg:col-span-7 bg-slate-950/70 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-start gap-3.5">
+            <div id="contextIcon" class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center text-2xl shrink-0">
+              🤫
+            </div>
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Real-Life Equivalent</div>
+              <div id="contextTitle" class="text-lg sm:text-xl font-bold text-white mt-0.5">Waiting for audio input</div>
+              <p id="contextDesc" class="text-xs sm:text-sm text-slate-400 mt-1">Click <strong class="text-slate-200">Start Mic</strong> for live room measurement or <strong class="text-slate-200">Simulate</strong> to preview.</p>
+            </div>
+          </div>
+
+          <div class="sm:text-right shrink-0 border-t sm:border-t-0 sm:border-l border-slate-800 pt-3 sm:pt-0 sm:pl-5">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">NIOSH Safe Limit</div>
+            <div id="exposureLimit" class="mono text-base sm:text-lg font-bold text-emerald-400 mt-0.5">No limit</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">85 dBA = 8 hr (3 dB rule)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- High-Precision Bar Level Meter -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span class="font-medium text-slate-300">Instantaneous Level Bar</span>
+          <span class="mono text-[11px]">Peak Hold: <strong id="peakHoldInline" class="text-white">--.-</strong> dB</span>
+        </div>
+
+        <div class="relative h-9 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden p-1">
+          <!-- Background Segmented Grid -->
+          <div class="relative w-full h-full rounded-lg overflow-hidden bg-slate-900">
+            <!-- Active Color Bar -->
+            <div id="levelBarFill" class="h-full w-0 transition-[width] duration-75 ease-out rounded-lg"
+                 style="background: linear-gradient(90deg, #10b981 0%, #06b6d4 36%, #f59e0b 58%, #f97316 74%, #ef4444 90%);">
+            </div>
+            <!-- Masking overlay to create crisp LED-like segments -->
+            <div class="absolute inset-0 pointer-events-none opacity-30"
+                 style="background-image: repeating-linear-gradient(90deg, transparent, transparent 10px, #090d16 10px, #090d16 12px);">
+            </div>
+            <!-- Peak Hold Marker -->
+            <div id="peakHoldMarker" class="absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)] transition-[left] duration-75 ease-out opacity-0" style="left: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Bar Scale Ticks (20 dB to 130 dB) -->
+        <div class="relative h-5 text-[10px] mono text-slate-500 select-none">
+          <span class="absolute left-0">20</span>
+          <span class="absolute -translate-x-1/2" style="left: 9.09%">30</span>
+          <span class="absolute -translate-x-1/2 text-emerald-400/80" style="left: 18.18%">40 Library</span>
+          <span class="absolute -translate-x-1/2" style="left: 27.27%">50</span>
+          <span class="absolute -translate-x-1/2 text-sky-400/80" style="left: 36.36%">60 Talk</span>
+          <span class="absolute -translate-x-1/2" style="left: 45.45%">70</span>
+          <span class="absolute -translate-x-1/2 text-amber-400/80" style="left: 54.55%">80 Traffic</span>
+          <span class="absolute -translate-x-1/2 text-orange-400 font-semibold" style="left: 59.09%">85</span>
+          <span class="absolute -translate-x-1/2" style="left: 63.64%">90</span>
+          <span class="absolute -translate-x-1/2" style="left: 72.73%">100</span>
+          <span class="absolute -translate-x-1/2 text-rose-400/80" style="left: 81.82%">110</span>
+          <span class="absolute -translate-x-1/2" style="left: 90.91%">120</span>
+          <span class="absolute right-0">130</span>
+        </div>
+      </div>
+
+      <!-- 4-Card Session Metrics -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5">
+          <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Min</div>
+          <div id="statMin" class="mono text-xl sm:text-2xl font-bold text-emerald-400 mt-1">--.-</div>
+        </div>
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5">
+          <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Max</div>
+          <div id="statMax" class="mono text-xl sm:text-2xl font-bold text-amber-400 mt-1">--.-</div>
+        </div>
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5">
+          <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Peak (Hold)</div>
+          <div id="statPeak" class="mono text-xl sm:text-2xl font-bold text-rose-400 mt-1">--.-</div>
+        </div>
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5">
+          <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Leq (Energy Avg)</div>
+          <div id="statLeq" class="mono text-xl sm:text-2xl font-bold text-sky-400 mt-1">--.-</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Real-Time Graph Visualization Stream + Frequency Spectrum -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Time-Series Stream -->
+      <div class="lg:col-span-8 bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-5 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-white">Real-Time dB Stream</h2>
+            <p class="text-xs text-slate-400">Continuous time-series with NIOSH 85 dB &amp; Leq reference lines (hover to inspect)</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
+            <button type="button" data-window="30" class="win-btn px-2.5 py-1 rounded-md text-xs font-medium bg-sky-500/20 text-sky-300">30s</button>
+            <button type="button" data-window="60" class="win-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200">60s</button>
+            <button type="button" data-window="120" class="win-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200">2m</button>
+          </div>
+        </div>
+
+        <div class="relative h-64 sm:h-72 w-full bg-slate-950 rounded-xl border border-slate-800/90 overflow-hidden">
+          <canvas id="streamCanvas" class="w-full h-full block cursor-crosshair"></canvas>
+          <div id="streamTooltip" class="hidden pointer-events-none absolute top-2 right-2 bg-slate-900/95 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs mono text-slate-200 shadow-lg"></div>
+        </div>
+      </div>
+
+      <!-- Live Frequency Spectrum -->
+      <div class="lg:col-span-4 bg-slate-900/80 border border-slate-800/90 rounded-2xl p-4 sm:p-5 flex flex-col">
+        <div class="mb-3">
+          <h2 class="text-sm sm:text-base font-semibold text-white">Frequency Spectrum</h2>
+          <p class="text-xs text-slate-400">Logarithmic 20 Hz – 20 kHz energy distribution</p>
+        </div>
+        <div class="relative h-64 sm:h-72 w-full bg-slate-950 rounded-xl border border-slate-800/90 overflow-hidden">
+          <canvas id="spectrumCanvas" class="w-full h-full block"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Acoustic Weighting & Calibration Controls -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-7 bg-slate-900/80 border border-slate-800/90 rounded-2xl p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm sm:text-base font-semibold text-white">Measurement Standards &amp; Calibration</h2>
+          <span class="text-[11px] text-slate-400">Bilinear-transform SOS filters</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Frequency Weighting -->
+          <div class="space-y-2">
+            <label class="block text-xs font-medium text-slate-300">Frequency Weighting</label>
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+              <button type="button" data-fweight="A" class="fw-btn py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition">A (dBA)</button>
+              <button type="button" data-fweight="C" class="fw-btn py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">C (dBC)</button>
+              <button type="button" data-fweight="Z" class="fw-btn py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">Z (dBZ)</button>
+            </div>
+            <p id="fWeightDesc" class="text-[11px] text-slate-400">A-weighting models human ear sensitivity (40-phon); standard for environmental &amp; NIOSH noise.</p>
+          </div>
+
+          <!-- Time Weighting -->
+          <div class="space-y-2">
+            <label class="block text-xs font-medium text-slate-300">Time Weighting</label>
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+              <button type="button" data-tweight="F" class="tw-btn py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition">Fast</button>
+              <button type="button" data-tweight="S" class="tw-btn py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">Slow</button>
+              <button type="button" data-tweight="I" class="tw-btn py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">Impulse</button>
+            </div>
+            <p id="tWeightDesc" class="text-[11px] text-slate-400">Fast (125 ms) captures rapid sound fluctuations; Slow (1.0 s) smooths unsteady noise.</p>
+          </div>
+        </div>
+
+        <!-- Calibration Slider -->
+        <div class="pt-2 border-t border-slate-800/80 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="calSlider" class="text-xs font-medium text-slate-300">Microphone Calibration Offset (0 dBFS reference)</label>
+            <div class="flex items-center gap-1.5">
+              <button id="btnCalDown" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs mono text-slate-200 border border-slate-700">-0.5</button>
+              <span id="calBadge" class="mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-sky-300">+94.0 dB</span>
+              <button id="btnCalUp" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs mono text-slate-200 border border-slate-700">+0.5</button>
+              <button id="btnCalReset" type="button" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700">Default</button>
+            </div>
+          </div>
+          <input id="calSlider" type="range" min="60" max="130" step="0.5" value="94" class="w-full" />
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Browsers output digital full-scale (<span class="mono text-slate-300">dBFS</span>) without knowing your hardware microphone's physical sensitivity. Default <span class="mono text-slate-300">+94.0 dB</span> assumes 0 dBFS = 1 Pa (94 dB SPL). For absolute accuracy, match this offset against a 94 dB acoustic calibrator or dedicated Class 1/2 SPL meter.
+          </p>
+        </div>
+      </div>
+
+      <!-- Real-Life Reference Scale -->
+      <div class="lg:col-span-5 bg-slate-900/80 border border-slate-800/90 rounded-2xl p-5 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-semibold text-white">Real-Life Sound Scale</h2>
+          <span class="text-[11px] text-slate-400">CDC / NIOSH / AAA</span>
+        </div>
+        <div id="referenceList" class="space-y-1.5 overflow-y-auto pr-1 text-xs">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. Grounded Real-Life Sound Benchmarks (CDC / NIOSH / AAA)
+      // =========================================================================
+      const SOUND_BANDS = [
+        { min: -Infinity, max: 15,  range: '0–15 dB',   icon: '🍃', title: 'Threshold of hearing',       desc: 'Normal breathing or an anechoic chamber.',              zone: 'Safe',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', limit: 'No limit' },
+        { min: 15,        max: 25,  range: '15–25 dB',  icon: '🌿', title: 'Leaves rustling',            desc: 'Faint outdoor breeze or whispering from 5 feet away.',  zone: 'Safe',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', limit: 'No limit' },
+        { min: 25,        max: 35,  range: '25–35 dB',  icon: '🤫', title: 'Soft whisper',               desc: 'Very quiet bedroom or hushed indoor space.',            zone: 'Safe',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', limit: 'No limit' },
+        { min: 35,        max: 45,  range: '35–45 dB',  icon: '📚', title: 'Quiet like a library',       desc: 'Quiet library, empty classroom, or residential night.',  zone: 'Safe',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', limit: 'No limit' },
+        { min: 45,        max: 55,  range: '45–55 dB',  icon: '🌧️', title: 'Moderate rainfall',          desc: 'Light rain, refrigerator hum, or large quiet office.',  zone: 'Safe',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', limit: 'No limit' },
+        { min: 55,        max: 65,  range: '55–65 dB',  icon: '💬', title: 'Normal conversation',        desc: 'Typical speech at 3 feet or a running dishwasher.',     zone: 'Moderate',  badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30',             limit: 'No limit' },
+        { min: 65,        max: 75,  range: '65–75 dB',  icon: '📺', title: 'TV audio / Vacuum cleaner',  desc: 'Freeway traffic at a distance or household vacuum.',    zone: 'Moderate',  badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30',             limit: 'Safe (<70 dB)' },
+        { min: 75,        max: 85,  range: '75–85 dB',  icon: '🚗', title: 'City traffic',               desc: 'Busy urban street, alarm clock, or ringing telephone.',  zone: 'Loud',      badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',       limit: '8+ hrs' },
+        { min: 85,        max: 95,  range: '85–95 dB',  icon: '🥤', title: 'Heavy traffic / Blender',    desc: 'Exceeds NIOSH 85 dBA 8-hour recommended exposure limit.', zone: 'Loud',    badgeClass: 'bg-orange-500/15 text-orange-300 border-orange-500/30',    limit: '45 min – 8 hr' },
+        { min: 95,        max: 105, range: '95–105 dB', icon: '🏍️', title: 'Motorcycle / Subway train',  desc: 'Car horn at 5 m, hand drill, or approaching subway.',    zone: 'Hazardous', badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',          limit: '5 – 45 min' },
+        { min: 105,       max: 115, range: '105–115 dB',icon: '🎸', title: 'Rock concert / Chainsaw',    desc: 'Power saw or max-volume earbuds; hearing protection advised.', zone: 'Hazardous', badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',     limit: '< 5 min' },
+        { min: 115,       max: 130, range: '115–130 dB',icon: '🚨', title: 'Ambulance siren / Thunder',  desc: 'Pneumatic drill or emergency siren; rapid damage risk.', zone: 'Extreme',   badgeClass: 'bg-red-500/20 text-red-300 border-red-500/40',             limit: '< 10 sec' },
+        { min: 130,       max: Infinity, range: '130+ dB', icon: '✈️', title: 'Jackhammer / Jet takeoff', desc: 'Past pain threshold; immediate hearing injury risk.',   zone: 'Extreme',   badgeClass: 'bg-red-500/20 text-red-300 border-red-500/40',             limit: 'Immediate risk' }
+      ];
+
+      // =========================================================================
+      // 2. IEC 61672-1 Bilinear-Transform Biquad Cascade Filter Designer
+      // =========================================================================
+      function designBiquad(b2, b1, b0, a2, a1, a0, fs) {
+        const K = 2 * fs;
+        const K2 = K * K;
+        const B0 = b2 * K2 + b1 * K + b0;
+        const B1 = -2 * b2 * K2 + 2 * b0;
+        const B2 = b2 * K2 - b1 * K + b0;
+        const A0 = a2 * K2 + a1 * K + a0;
+        const A1 = -2 * a2 * K2 + 2 * a0;
+        const A2 = a2 * K2 - a1 * K + a0;
+        return {
+          b0: B0 / A0, b1: B1 / A0, b2: B2 / A0,
+          a1: A1 / A0, a2: A2 / A0,
+          x1: 0, x2: 0, y1: 0, y2: 0
+        };
+      }
+
+      function sectionMagAtFreq(sec, f, fs) {
+        const w = (2 * Math.PI * f) / fs;
+        const cos1 = Math.cos(w), sin1 = Math.sin(w);
+        const cos2 = Math.cos(2 * w), sin2 = Math.sin(2 * w);
+        const numR = sec.b0 + sec.b1 * cos1 + sec.b2 * cos2;
+        const numI = -sec.b1 * sin1 - sec.b2 * sin2;
+        const denR = 1 + sec.a1 * cos1 + sec.a2 * cos2;
+        const denI = -sec.a1 * sin1 - sec.a2 * sin2;
+        const numM = Math.hypot(numR, numI);
+        const denM = Math.hypot(denR, denI);
+        return numM / (denM || 1e-12);
+      }
+
+      function prewarp(fc, fs) {
+        const clamped = Math.min(fc, fs * 0.48);
+        return 2 * fs * Math.tan((Math.PI * clamped) / fs);
+      }
+
+      function createWeightingCascade(type, fs) {
+        if (type === 'Z') return [];
+        const w1 = prewarp(20.598997, fs);
+        const w4 = prewarp(12194.217, fs);
+
+        const sections = [];
+        // Section 1: High-pass s^2 / (s + w1)^2
+        sections.push(designBiquad(1, 0, 0, 1, 2 * w1, w1 * w1, fs));
+
+        if (type === 'A') {
+          const w2 = prewarp(107.65265, fs);
+          const w3 = prewarp(737.86223, fs);
+          // Section 2: s^2 / ((s + w2)(s + w3))
+          sections.push(designBiquad(1, 0, 0, 1, w2 + w3, w2 * w3, fs));
+        }
+
+        // Section 3: Low-pass w4^2 / (s + w4)^2
+        sections.push(designBiquad(0, 0, w4 * w4, 1, 2 * w4, w4 * w4, fs));
+
+        // Exact 0.00 dB normalization at 1000 Hz
+        let gainAt1k = 1;
+        for (const s of sections) {
+          gainAt1k *= sectionMagAtFreq(s, 1000, fs);
+        }
+        if (gainAt1k > 0) {
+          const inv = 1 / gainAt1k;
+          sections[0].b0 *= inv;
+          sections[0].b1 *= inv;
+          sections[0].b2 *= inv;
+        }
+        return sections;
+      }
+
+      function processCascade(sections, sample) {
+        let x = sample;
+        for (let i = 0; i < sections.length; i++) {
+          const s = sections[i];
+          const y = s.b0 * x + s.b1 * s.x1 + s.b2 * s.x2 - s.a1 * s.y1 - s.a2 * s.y2;
+          s.x2 = s.x1; s.x1 = x;
+          s.y2 = s.y1; s.y1 = y;
+          x = y;
+        }
+        return x;
+      }
+
+      // =========================================================================
+      // 3. Application State
+      // =========================================================================
+      const state = {
+        mode: 'idle', // 'idle' | 'mic' | 'sim'
+        paused: false,
+        fWeight: 'A', // 'A' | 'C' | 'Z'
+        tWeight: 'F', // 'F' | 'S' | 'I'
+        calOffset: 94.0,
+        streamWindowSec: 30,
+
+        audioCtx: null,
+        micStream: null,
+        analyser: null,
+        timeBuf: null,
+        freqBuf: null,
+        filters: { A: [], C: [], Z: [] },
+
+        // Exponential power state (in linear p^2)
+        expPower: 1e-12,
+        lastFrameTime: 0,
+
+        // Current readings
+        currentDb: null,
+        currentDbfs: null,
+        minDb: Infinity,
+        maxDb: -Infinity,
+        peakDb: -Infinity,
+        peakHoldTime: 0,
+        leqEnergySum: 0,
+        leqCount: 0,
+
+        // History for graph & CSV export
+        history: [], // { t: ms, db: number, leq: number }
+        csvLog: [],  // { iso: string, db: number, leq: number, weight: string }
+        lastCsvTime: 0,
+
+        // Simulation state
+        simPhase: 0,
+        simBaseDb: 48,
+        simTargetDb: 48,
+        simLastSwitch: 0,
+
+        // UI / Hover
+        rafId: null,
+        hoverX: null
+      };
+
+      // =========================================================================
+      // 4. DOM Elements
+      // =========================================================================
+      const el = {
+        btnMic: document.getElementById('btnMic'),
+        btnMicLabel: document.getElementById('btnMicLabel'),
+        btnSim: document.getElementById('btnSim'),
+        btnSimLabel: document.getElementById('btnSimLabel'),
+        btnPause: document.getElementById('btnPause'),
+        btnPauseLabel: document.getElementById('btnPauseLabel'),
+        btnReset: document.getElementById('btnReset'),
+        btnExport: document.getElementById('btnExport'),
+
+        statusBadge: document.getElementById('statusBadge'),
+        statusDot: document.getElementById('statusDot'),
+        statusText: document.getElementById('statusText'),
+        alertBanner: document.getElementById('alertBanner'),
+        alertMessage: document.getElementById('alertMessage'),
+        btnCloseAlert: document.getElementById('btnCloseAlert'),
+
+        metricTag: document.getElementById('metricTag'),
+        zonePill: document.getElementById('zonePill'),
+        sampleRateTag: document.getElementById('sampleRateTag'),
+        dbValue: document.getElementById('dbValue'),
+        dbUnit: document.getElementById('dbUnit'),
+        dbfsValue: document.getElementById('dbfsValue'),
+        calDisplay: document.getElementById('calDisplay'),
+
+        contextIcon: document.getElementById('contextIcon'),
+        contextTitle: document.getElementById('contextTitle'),
+        contextDesc: document.getElementById('contextDesc'),
+        exposureLimit: document.getElementById('exposureLimit'),
+
+        levelBarFill: document.getElementById('levelBarFill'),
+        peakHoldMarker: document.getElementById('peakHoldMarker'),
+        peakHoldInline: document.getElementById('peakHoldInline'),
+
+        statMin: document.getElementById('statMin'),
+        statMax: document.getElementById('statMax'),
+        statPeak: document.getElementById('statPeak'),
+        statLeq: document.getElementById('statLeq'),
+
+        streamCanvas: document.getElementById('streamCanvas'),
+        streamTooltip: document.getElementById('streamTooltip'),
+        spectrumCanvas: document.getElementById('spectrumCanvas'),
+
+        fWeightDesc: document.getElementById('fWeightDesc'),
+        tWeightDesc: document.getElementById('tWeightDesc'),
+        calSlider: document.getElementById('calSlider'),
+        calBadge: document.getElementById('calBadge'),
+        btnCalDown: document.getElementById('btnCalDown'),
+        btnCalUp: document.getElementById('btnCalUp'),
+        btnCalReset: document.getElementById('btnCalReset'),
+
+        referenceList: document.getElementById('referenceList')
+      };
+
+      // =========================================================================
+      // 5. Reference List Rendering
+      // =========================================================================
+      function renderReferenceList(activeBandIdx) {
+        el.referenceList.innerHTML = SOUND_BANDS.map((b, idx) => {
+          const isActive = idx === activeBandIdx;
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border transition ${
+              isActive
+                ? 'bg-sky-500/15 border-sky-500/50 text-white shadow-sm'
+                : 'bg-slate-950/50 border-slate-800/70 text-slate-300'
+            }">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base shrink-0">${b.icon}</span>
+                <div class="truncate">
+                  <span class="font-semibold ${isActive ? 'text-sky-200' : 'text-slate-200'}">${b.title}</span>
+                  <span class="text-slate-500 ml-1.5 hidden sm:inline">${b.zone}</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 mono text-[11px]">
+                <span class="${isActive ? 'text-sky-300 font-bold' : 'text-slate-400'}">${b.range}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      renderReferenceList(-1);
+
+      // =========================================================================
+      // 6. Helpers & Alerts
+      // =========================================================================
+      function showAlert(msg, type = 'error') {
+        el.alertMessage.textContent = msg;
+        el.alertBanner.className = `rounded-xl border px-4 py-3 text-sm flex items-start justify-between gap-3 ${
+          type === 'error'
+            ? 'bg-rose-500/10 border-rose-500/30 text-rose-200'
+            : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+        }`;
+        el.alertBanner.classList.remove('hidden');
+      }
+
+      function hideAlert() {
+        el.alertBanner.classList.add('hidden');
+      }
+
+      function updateStatusUI() {
+        if (state.mode === 'idle') {
+          el.statusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          el.statusText.textContent = 'READY';
+          el.statusBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+          el.btnMicLabel.textContent = 'Start Mic';
+          el.btnSimLabel.textContent = 'Simulate';
+          el.btnPause.disabled = true;
+        } else if (state.paused) {
+          el.statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          el.statusText.textContent = 'PAUSED';
+          el.statusBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+          el.btnPauseLabel.textContent = 'Resume';
+          el.btnPause.disabled = false;
+        } else if (state.mode === 'mic') {
+          el.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          el.statusText.textContent = 'MIC LIVE';
+          el.statusBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          el.btnMicLabel.textContent = 'Stop Mic';
+          el.btnSimLabel.textContent = 'Simulate';
+          el.btnPauseLabel.textContent = 'Pause';
+          el.btnPause.disabled = false;
+        } else if (state.mode === 'sim') {
+          el.statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          el.statusText.textContent = 'SIMULATED';
+          el.statusBadge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+          el.btnMicLabel.textContent = 'Start Mic';
+          el.btnSimLabel.textContent = 'Stop Sim';
+          el.btnPauseLabel.textContent = 'Pause';
+          el.btnPause.disabled = false;
+        }
+      }
+
+      function nioshSafeTime(db) {
+        if (db < 80) return 'No 8h limit';
+        // NIOSH REL: 85 dBA = 8 hours, 3 dB exchange rate
+        const hours = 8 / Math.pow(2, (db - 85) / 3);
+        if (hours >= 24) return '24+ hrs';
+        if (hours >= 1) return `${hours.toFixed(1)} hrs`;
+        const mins = hours * 60;
+        if (mins >= 1) return `${Math.round(mins)} min`;
+        const secs = mins * 60;
+        return `${Math.max(1, Math.round(secs))} sec`;
+      }
+
+      function getBandIndex(db) {
+        for (let i = 0; i < SOUND_BANDS.length; i++) {
+          if (db >= SOUND_BANDS[i].min && db < SOUND_BANDS[i].max) return i;
+        }
+        return 0;
+      }
+
+      // =========================================================================
+      // 7. Audio Engine Control (Live Mic & Simulated Mode)
+      // =========================================================================
+      async function startMic() {
+        stopAudio();
+        hideAlert();
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Microphone API is unavailable in this browser context.');
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AudioCtx();
+          if (ctx.state === 'suspended') await ctx.resume();
+
+          const src = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 4096;
+          analyser.smoothingTimeConstant = 0;
+          src.connect(analyser);
+
+          state.audioCtx = ctx;
+          state.micStream = stream;
+          state.analyser = analyser;
+          state.timeBuf = new Float32Array(analyser.fftSize);
+          state.freqBuf = new Uint8Array(analyser.frequencyBinCount);
+          state.filters = {
+            A: createWeightingCascade('A', ctx.sampleRate),
+            C: createWeightingCascade('C', ctx.sampleRate),
+            Z: []
+          };
+          el.sampleRateTag.textContent = `${ctx.sampleRate} Hz`;
+
+          state.mode = 'mic';
+          state.paused = false;
+          state.lastFrameTime = performance.now();
+          updateStatusUI();
+          startLoop();
+        } catch (err) {
+          showAlert(`Could not access microphone (${err.message}). You can use the "Simulate" button to test the meter and visualizations.`, 'error');
+          state.mode = 'idle';
+          updateStatusUI();
+        }
+      }
+
+      function startSimulation() {
+        stopAudio();
+        hideAlert();
+        state.mode = 'sim';
+        state.paused = false;
+        state.lastFrameTime = performance.now();
+        state.simLastSwitch = performance.now();
+        state.simBaseDb = 42;
+        state.simTargetDb = 42;
+        el.sampleRateTag.textContent = '48000 Hz (Sim)';
+        updateStatusUI();
+        startLoop();
+      }
+
+      function stopAudio() {
+        if (state.rafId) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        if (state.micStream) {
+          state.micStream.getTracks().forEach(t => t.stop());
+          state.micStream = null;
+        }
+        if (state.audioCtx) {
+          state.audioCtx.close().catch(() => {});
+          state.audioCtx = null;
+        }
+        state.analyser = null;
+        state.mode = 'idle';
+        state.paused = false;
+        updateStatusUI();
+      }
+
+      function resetStats() {
+        state.minDb = Infinity;
+        state.maxDb = -Infinity;
+        state.peakDb = -Infinity;
+        state.leqEnergySum = 0;
+        state.leqCount = 0;
+        state.history = [];
+        state.csvLog = [];
+        el.statMin.textContent = '--.-';
+        el.statMax.textContent = '--.-';
+        el.statPeak.textContent = '--.-';
+        el.statLeq.textContent = '--.-';
+        el.peakHoldInline.textContent = '--.-';
+        el.peakHoldMarker.style.opacity = '0';
+        drawStream();
+      }
+
+      // =========================================================================
+      // 8. Frame Processing & Acoustic Math
+      // =========================================================================
+      let lastBandIdx = -1;
+
+      function processFrame(now) {
+        if (state.mode === 'idle') return;
+        state.rafId = requestAnimationFrame(processFrame);
+
+        if (state.paused) {
+          state.lastFrameTime = now;
+          return;
+        }
+
+        const dt = Math.min(0.1, Math.max(0.001, (now - state.lastFrameTime) / 1000));
+        state.lastFrameTime = now;
+
+        let instPower = 1e-12;
+        let spectrumBins = null;
+
+        if (state.mode === 'mic' && state.analyser) {
+          state.analyser.getFloatTimeDomainData(state.timeBuf);
+          state.analyser.getByteFrequencyData(state.freqBuf);
+          spectrumBins = state.freqBuf;
+
+          const activeCascade = state.filters[state.fWeight];
+          let sumSq = 0;
+          const n = state.timeBuf.length;
+          for (let i = 0; i < n; i++) {
+            const wSample = activeCascade.length ? processCascade(activeCascade, state.timeBuf[i]) : state.timeBuf[i];
+            sumSq += wSample * wSample;
+          }
+          instPower = Math.max(1e-12, sumSq / n);
+        } else if (state.mode === 'sim') {
+          // Cycle through realistic acoustic scenes every ~4.5 seconds
+          if (now - state.simLastSwitch > 4500) {
+            state.simLastSwitch = now;
+            const scenes = [38, 58, 76, 89, 41, 64, 98, 43];
+            state.simTargetDb = scenes[Math.floor(Math.random() * scenes.length)];
+          }
+          state.simBaseDb += (state.simTargetDb - state.simBaseDb) * 0.04;
+          state.simPhase += dt * 5;
+          const jitter = Math.sin(state.simPhase) * 1.4 + (Math.random() - 0.5) * 2.2;
+          const simDb = Math.max(20, Math.min(125, state.simBaseDb + jitter));
+          const simDbfs = simDb - state.calOffset;
+          instPower = Math.pow(10, simDbfs / 10);
+
+          // Synthetic spectrum for visual feedback
+          spectrumBins = new Uint8Array(2048);
+          const norm = Math.max(0, Math.min(1, (simDb - 20) / 100));
+          for (let i = 0; i < spectrumBins.length; i++) {
+            const rolloff = 1 / Math.pow(1 + i / 18, 0.72);
+            const ripple = 0.75 + 0.25 * Math.sin(i * 0.2 + state.simPhase);
+            spectrumBins[i] = Math.min(255, Math.floor(255 * norm * rolloff * ripple));
+          }
+        }
+
+        // Apply IEC 61672-1 Time Weighting (Fast = 0.125s, Slow = 1.0s, Impulse = 0.035s rise / 1.5s fall)
+        let tau = 0.125;
+        if (state.tWeight === 'S') {
+          tau = 1.0;
+        } else if (state.tWeight === 'I') {
+          tau = instPower > state.expPower ? 0.035 : 1.5;
+        }
+        const alpha = 1 - Math.exp(-dt / tau);
+        state.expPower = state.expPower + alpha * (instPower - state.expPower);
+
+        const rms = Math.sqrt(Math.max(1e-12, state.expPower));
+        const dbfs = 20 * Math.log10(rms);
+        const db = Math.max(0, dbfs + state.calOffset);
+
+        state.currentDbfs = dbfs;
+        state.currentDb = db;
+
+        // Session Min, Max, Peak Hold, Leq
+        if (db < state.minDb) state.minDb = db;
+        if (db > state.maxDb) state.maxDb = db;
+        if (db >= state.peakDb || (now - state.peakHoldTime > 2500)) {
+          if (db >= state.peakDb) {
+            state.peakDb = db;
+            state.peakHoldTime = now;
+          }
+        }
+
+        state.leqEnergySum += Math.pow(10, db / 10);
+        state.leqCount += 1;
+        const leq = 10 * Math.log10(state.leqEnergySum / state.leqCount);
+
+        // Append history (prune > 125s)
+        state.history.push({ t: now, db, leq });
+        const cutoff = now - 125000;
+        while (state.history.length && state.history[0].t < cutoff) {
+          state.history.shift();
+        }
+
+        // CSV log at ~2 Hz
+        if (now - state.lastCsvTime >= 500) {
+          state.lastCsvTime = now;
+          state.csvLog.push({
+            iso: new Date().toISOString(),
+            db: db.toFixed(2),
+            leq: leq.toFixed(2),
+            weight: `L${state.fWeight}${state.tWeight}`
+          });
+        }
+
+        updateReadoutUI(db, dbfs, leq);
+        drawStream(now);
+        drawSpectrum(spectrumBins);
+      }
+
+      function startLoop() {
+        if (state.rafId) cancelAnimationFrame(state.rafId);
+        state.rafId = requestAnimationFrame(processFrame);
+      }
+
+      // =========================================================================
+      // 9. UI Update
+      // =========================================================================
+      function updateReadoutUI(db, dbfs, leq) {
+        el.dbValue.textContent = db.toFixed(1);
+        el.dbfsValue.textContent = `${dbfs.toFixed(1)} dBFS`;
+        el.statMin.textContent = state.minDb.toFixed(1);
+        el.statMax.textContent = state.maxDb.toFixed(1);
+        el.statPeak.textContent = state.peakDb.toFixed(1);
+        el.statLeq.textContent = leq.toFixed(1);
+        el.peakHoldInline.textContent = state.peakDb.toFixed(1);
+
+        // Bar fill (20 to 130 dB)
+        const pct = Math.max(0, Math.min(100, ((db - 20) / 110) * 100));
+        el.levelBarFill.style.width = `${pct.toFixed(2)}%`;
+
+        const peakPct = Math.max(0, Math.min(100, ((state.peakDb - 20) / 110) * 100));
+        el.peakHoldMarker.style.left = `${peakPct.toFixed(2)}%`;
+        el.peakHoldMarker.style.opacity = '1';
+
+        // Real-life context & NIOSH limit
+        const bandIdx = getBandIndex(db);
+        const band = SOUND_BANDS[bandIdx];
+        el.contextIcon.textContent = band.icon;
+        el.contextTitle.textContent = band.title;
+        el.contextDesc.textContent = band.desc;
+        el.zonePill.textContent = band.zone;
+        el.zonePill.className = `text-xs font-semibold px-2.5 py-0.5 rounded-full border ${band.badgeClass}`;
+        el.exposureLimit.textContent = nioshSafeTime(db);
+        el.exposureLimit.className = `mono text-base sm:text-lg font-bold mt-0.5 ${
+          db >= 100 ? 'text-rose-400' : db >= 85 ? 'text-orange-400' : db >= 75 ? 'text-amber-400' : 'text-emerald-400'
+        }`;
+
+        if (bandIdx !== lastBandIdx) {
+          lastBandIdx = bandIdx;
+          renderReferenceList(bandIdx);
+        }
+      }
+
+      // =========================================================================
+      // 10. Real-Time Graph Stream Canvas
+      // =========================================================================
+      function sizeCanvasToDisplay(canvas) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(100, Math.floor(rect.width));
+        const h = Math.max(100, Math.floor(rect.height));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function drawStream(now = performance.now()) {
+        const { ctx, w, h } = sizeCanvasToDisplay(el.streamCanvas);
+        const padL = 38, padR = 12, padT = 14, padB = 24;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const minY = 20, maxY = 130;
+
+        ctx.clearRect(0, 0, w, h);
+
+        const yForDb = (db) => {
+          const clamped = Math.max(minY, Math.min(maxY, db));
+          return padT + plotH * (1 - (clamped - minY) / (maxY - minY));
+        };
+
+        // Gridlines
+        ctx.lineWidth = 1;
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        [20, 40, 60, 70, 85, 100, 120].forEach((val) => {
+          const y = Math.round(yForDb(val)) + 0.5;
+          ctx.beginPath();
+          if (val === 85) {
+            ctx.strokeStyle = 'rgba(249, 115, 22, 0.45)';
+            ctx.setLineDash([4, 4]);
+          } else if (val === 70) {
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.25)';
+            ctx.setLineDash([3, 5]);
+          } else {
+            ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+            ctx.setLineDash([]);
+          }
+          ctx.moveTo(padL, y);
+          ctx.lineTo(w - padR, y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = val === 85 ? '#fb923c' : '#64748b';
+          ctx.fillText(`${val}`, padL - 6, y);
+        });
+
+        // NIOSH 85 dB label
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
+        ctx.fillText('NIOSH 85 dB', padL + 6, yForDb(85) - 8);
+
+        // X-axis time labels
+        const winMs = state.streamWindowSec * 1000;
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const ticks = 4;
+        for (let i = 0; i <= ticks; i++) {
+          const frac = i / ticks;
+          const x = padL + frac * plotW;
+          const secAgo = Math.round((1 - frac) * state.streamWindowSec);
+          ctx.fillText(secAgo === 0 ? 'Now' : `-${secAgo}s`, x, h - padB + 6);
+        }
+
+        if (state.history.length < 2) return;
+
+        const tEnd = state.history[state.history.length - 1].t;
+        const tStart = tEnd - winMs;
+        const visible = state.history.filter(p => p.t >= tStart);
+        if (visible.length < 2) return;
+
+        const xForT = (t) => padL + ((t - tStart) / winMs) * plotW;
+
+        // Area gradient under curve
+        const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0.01)');
+
+        ctx.beginPath();
+        ctx.moveTo(xForT(visible[0].t), padT + plotH);
+        for (let i = 0; i < visible.length; i++) {
+          ctx.lineTo(xForT(visible[i].t), yForDb(visible[i].db));
+        }
+        ctx.lineTo(xForT(visible[visible.length - 1].t), padT + plotH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Main dB line
+        ctx.beginPath();
+        for (let i = 0; i < visible.length; i++) {
+          const x = xForT(visible[i].t);
+          const y = yForDb(visible[i].db);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Leq dashed overlay
+        ctx.beginPath();
+        ctx.setLineDash([5, 4]);
+        for (let i = 0; i < visible.length; i++) {
+          const x = xForT(visible[i].t);
+          const y = yForDb(visible[i].leq);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = 'rgba(167, 139, 250, 0.8)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Interactive hover crosshair
+        if (state.hoverX !== null && state.hoverX >= padL && state.hoverX <= w - padR) {
+          const hoverT = tStart + ((state.hoverX - padL) / plotW) * winMs;
+          let nearest = visible[0];
+          let minDiff = Infinity;
+          for (let i = 0; i < visible.length; i++) {
+            const diff = Math.abs(visible[i].t - hoverT);
+            if (diff < minDiff) { minDiff = diff; nearest = visible[i]; }
+          }
+          const nx = xForT(nearest.t);
+          const ny = yForDb(nearest.db);
+
+          ctx.beginPath();
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.moveTo(nx, padT);
+          ctx.lineTo(nx, padT + plotH);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(nx, ny, 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+
+          const secAgo = Math.max(0, (tEnd - nearest.t) / 1000).toFixed(1);
+          el.streamTooltip.textContent = `-${secAgo}s · ${nearest.db.toFixed(1)} dB (Leq ${nearest.leq.toFixed(1)})`;
+          el.streamTooltip.classList.remove('hidden');
+        } else {
+          el.streamTooltip.classList.add('hidden');
+        }
+      }
+
+      // =========================================================================
+      // 11. Frequency Spectrum Canvas (20 Hz - 20 kHz Log Bars)
+      // =========================================================================
+      function drawSpectrum(bins) {
+        const { ctx, w, h } = sizeCanvasToDisplay(el.spectrumCanvas);
+        const padL = 12, padR = 12, padT = 14, padB = 24;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Freq labels
+        const fs = state.audioCtx ? state.audioCtx.sampleRate : 48000;
+        const freqs = [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+
+        const logMin = Math.log10(20), logMax = Math.log10(20000);
+        freqs.forEach((f) => {
+          const frac = (Math.log10(f) - logMin) / (logMax - logMin);
+          const x = padL + frac * plotW;
+          if (f === 63 || f === 250 || f === 1000 || f === 4000 || f === 16000) {
+            ctx.fillText(f >= 1000 ? `${f / 1000}k` : `${f}`, x, h - padB + 6);
+          }
+        });
+
+        if (!bins) return;
+
+        const barCount = 36;
+        const barGap = 3;
+        const barW = Math.max(2, (plotW - barGap * (barCount - 1)) / barCount);
+
+        for (let i = 0; i < barCount; i++) {
+          const fStart = Math.pow(10, logMin + (i / barCount) * (logMax - logMin));
+          const fEnd = Math.pow(10, logMin + ((i + 1) / barCount) * (logMax - logMin));
+          const binStart = Math.max(1, Math.floor((fStart / (fs / 2)) * bins.length));
+          const binEnd = Math.min(bins.length - 1, Math.max(binStart, Math.ceil((fEnd / (fs / 2)) * bins.length)));
+
+          let peak = 0;
+          for (let b = binStart; b <= binEnd; b++) {
+            if (bins[b] > peak) peak = bins[b];
+          }
+          const norm = peak / 255;
+          const bh = Math.max(2, norm * plotH);
+          const x = padL + i * (barW + barGap);
+          const y = padT + plotH - bh;
+
+          ctx.fillStyle = norm > 0.8 ? '#fb7185' : norm > 0.55 ? '#fbbf24' : '#38bdf8';
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(x, y, barW, bh, 2) : ctx.rect(x, y, barW, bh);
+          ctx.fill();
+        }
+      }
+
+      // =========================================================================
+      // 12. Event Listeners
+      // =========================================================================
+      el.btnMic.addEventListener('click', () => {
+        if (state.mode === 'mic') stopAudio();
+        else startMic();
+      });
+
+      el.btnSim.addEventListener('click', () => {
+        if (state.mode === 'sim') stopAudio();
+        else startSimulation();
+      });
+
+      el.btnPause.addEventListener('click', () => {
+        if (state.mode === 'idle') return;
+        state.paused = !state.paused;
+        updateStatusUI();
+      });
+
+      el.btnReset.addEventListener('click', resetStats);
+      el.btnCloseAlert.addEventListener('click', hideAlert);
+
+      // Export CSV
+      el.btnExport.addEventListener('click', () => {
+        if (!state.csvLog.length) {
+          showAlert('No measurements logged yet. Start the microphone or simulation first.', 'warn');
+          return;
+        }
+        const rows = ['timestamp_utc,level_db,leq_db,weighting'];
+        state.csvLog.forEach(r => rows.push(`${r.iso},${r.db},${r.leq},${r.weight}`));
+        const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `decibel-log-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      // Stream Window Buttons
+      document.querySelectorAll('.win-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.streamWindowSec = Number(btn.dataset.window);
+          document.querySelectorAll('.win-btn').forEach(b => {
+            b.className = b === btn
+              ? 'win-btn px-2.5 py-1 rounded-md text-xs font-medium bg-sky-500/20 text-sky-300'
+              : 'win-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200';
+          });
+          drawStream();
+        });
+      });
+
+      // Frequency Weighting Buttons
+      const fwDescriptions = {
+        A: 'A-weighting models human ear sensitivity (40-phon); standard for environmental & NIOSH noise.',
+        C: 'C-weighting is nearly flat across 31.5 Hz – 8 kHz; ideal for low-frequency bass & peak SPL.',
+        Z: 'Z-weighting (Zero) is flat from 10 Hz to 20 kHz with no frequency attenuation.'
+      };
+      document.querySelectorAll('.fw-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.fWeight = btn.dataset.fweight;
+          document.querySelectorAll('.fw-btn').forEach(b => {
+            b.className = b === btn
+              ? 'fw-btn py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition'
+              : 'fw-btn py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
+          });
+          el.fWeightDesc.textContent = fwDescriptions[state.fWeight];
+          el.metricTag.textContent = `L${state.fWeight}${state.tWeight}`;
+          el.dbUnit.textContent = `dB${state.fWeight}`;
+        });
+      });
+
+      // Time Weighting Buttons
+      const twDescriptions = {
+        F: 'Fast (125 ms) captures rapid sound fluctuations; standard for most live readings.',
+        S: 'Slow (1.0 s) smooths unsteady or fluctuating noise for easier visual reading.',
+        I: 'Impulse (35 ms rise, 1.5 s decay) catches sharp transient spikes like claps or impacts.'
+      };
+      document.querySelectorAll('.tw-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.tWeight = btn.dataset.tweight;
+          document.querySelectorAll('.tw-btn').forEach(b => {
+            b.className = b === btn
+              ? 'tw-btn py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition'
+              : 'tw-btn py-2 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
+          });
+          el.tWeightDesc.textContent = twDescriptions[state.tWeight];
+          el.metricTag.textContent = `L${state.fWeight}${state.tWeight}`;
+        });
+      });
+
+      // Calibration Controls
+      function setCalibration(val) {
+        state.calOffset = Math.max(60, Math.min(130, Math.round(val * 2) / 2));
+        el.calSlider.value = state.calOffset;
+        const formatted = `+${state.calOffset.toFixed(1)} dB`;
+        el.calBadge.textContent = formatted;
+        el.calDisplay.textContent = formatted;
+      }
+      el.calSlider.addEventListener('input', (e) => setCalibration(Number(e.target.value)));
+      el.btnCalDown.addEventListener('click', () => setCalibration(state.calOffset - 0.5));
+      el.btnCalUp.addEventListener('click', () => setCalibration(state.calOffset + 0.5));
+      el.btnCalReset.addEventListener('click', () => setCalibration(94.0));
+
+      // Canvas hover
+      el.streamCanvas.addEventListener('mousemove', (e) => {
+        const rect = el.streamCanvas.getBoundingClientRect();
+        state.hoverX = e.clientX - rect.left;
+        if (state.paused || state.mode === 'idle') drawStream();
+      });
+      el.streamCanvas.addEventListener('mouseleave', () => {
+        state.hoverX = null;
+        if (state.paused || state.mode === 'idle') drawStream();
+      });
+
+      // Initial canvas paint & resize handling
+      window.addEventListener('resize', () => {
+        drawStream();
+        drawSpectrum(null);
+      });
+      drawStream();
+      drawSpectrum(null);
+    })();
+  </script>
+</body>
+</html>
