@@ -17,6 +17,17 @@ GitHub Pages deploys the site automatically whenever changes are pushed to `mast
 - **Real-Life Equivalents & NIOSH Limits:** Dynamic context labels (e.g., *Quiet like a library*, *Normal conversation*, *City traffic*) and safe exposure duration based on the NIOSH `85 dBA` / `8-hour` (`3 dB` exchange rate) standard.
 - **Calibration & Export:** Adjustable `0 dBFS` calibration offset (default `+94.0 dB` for `1 Pa`), **Simulate** mode for testing without a microphone, and **Export CSV** for session logs.
 
+## Code Layout
+
+- `index.html` contains the page structure and controls.
+- `styles.css` contains the page-level and range-slider styles.
+- `js/app.js` initializes the app, handles controls, and processes measurement frames.
+- `js/dsp.js` implements the IEC frequency-weighting filters.
+- `js/charts.js` draws the time-series graph and frequency spectrum.
+- `js/data.js` contains the sound-level reference bands.
+
+The app module imports the data, DSP, and chart modules; each measurement frame updates the readout and charts.
+
 ## Getting Started
 
 1. Clone this repository.
