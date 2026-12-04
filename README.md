@@ -2,6 +2,10 @@
 
 A self-contained, real-time online decibel meter web application built with the Web Audio API, HTML5 Canvas, and Tailwind CSS.
 
+**Live app:** https://rayala144.github.io/acoustic-db-meter/
+
+GitHub Pages deploys the site automatically whenever changes are pushed to `master`.
+
 ## Features
 
 - **Raw Microphone Capture:** Disables browser `echoCancellation`, `noiseSuppression`, and `autoGainControl` so dynamic range is preserved without automatic compression.
