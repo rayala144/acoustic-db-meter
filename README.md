@@ -1,13 +1,10 @@
 # Acoustic dB Meter
 
-A self-contained, real-time online decibel meter web application built with the Web Audio API, HTML5 Canvas, and Tailwind CSS.
-
-**Live app:** https://rayala144.github.io/acoustic-db-meter/
-
-GitHub Pages deploys the site automatically whenever changes are pushed to `master`.
+A self-contained, installable **Progressive Web App (PWA)** real-time online decibel meter built with the Web Audio API, HTML5 Canvas, and Tailwind CSS.
 
 ## Features
 
+- **Installable PWA (PC, Android & iOS):** Includes `manifest.json`, offline-ready Service Worker (`sw.js`), custom app icons (standard, maskable, and Apple touch icon), and an in-app install prompt.
 - **Raw Microphone Capture:** Disables browser `echoCancellation`, `noiseSuppression`, and `autoGainControl` so dynamic range is preserved without automatic compression.
 - **IEC 61672-1 Frequency Weighting:** Real-time bilinear-transform second-order section (SOS) IIR filter cascades for **A-weighting (`dBA`)**, **C-weighting (`dBC`)**, and **Z-weighting (`dBZ`)**, normalized to `0.00 dB` at `1 kHz`.
 - **Time Weighting:** Exponential RMS integration supporting **Fast (`125 ms`)**, **Slow (`1.0 s`)**, and **Impulse (`35 ms` rise / `1.5 s` decay)**.
@@ -17,25 +14,30 @@ GitHub Pages deploys the site automatically whenever changes are pushed to `mast
 - **Real-Life Equivalents & NIOSH Limits:** Dynamic context labels (e.g., *Quiet like a library*, *Normal conversation*, *City traffic*) and safe exposure duration based on the NIOSH `85 dBA` / `8-hour` (`3 dB` exchange rate) standard.
 - **Calibration & Export:** Adjustable `0 dBFS` calibration offset (default `+94.0 dB` for `1 Pa`), **Simulate** mode for testing without a microphone, and **Export CSV** for session logs.
 
-## Code Layout
+## Install as an App (PWA)
 
-- `index.html` contains the page structure and controls.
-- `styles.css` contains the page-level and range-slider styles.
-- `js/app.js` initializes the app, handles controls, and processes measurement frames.
-- `js/dsp.js` implements the IEC frequency-weighting filters.
-- `js/charts.js` draws the time-series graph and frequency spectrum.
-- `js/data.js` contains the sound-level reference bands.
+Open the live GitHub Pages URL (`https://rayala144.github.io/acoustic-db-meter/`):
 
-The app module imports the data, DSP, and chart modules; each measurement frame updates the readout and charts.
+- **Windows / macOS / Linux (Chrome or Edge):** Click **Install App** in the header (or the install icon in the browser address bar).
+- **Android (Chrome):** Tap **Install App** in the header (or **⋮ → Install app / Add to Home screen**).
+- **iPhone / iPad (Safari):** Tap the **Share** button, then select **Add to Home Screen**.
 
-## Getting Started
+## Getting Started (Local)
 
 1. Clone this repository.
-2. Serve `index.html` over `HTTPS` or `localhost` (required by browsers for `navigator.mediaDevices.getUserMedia` microphone access):
+2. Serve the folder over `HTTPS` or `localhost` (required by browsers for `navigator.mediaDevices.getUserMedia` and Service Workers):
    ```bash
    python3 -m http.server 8000
    ```
 3. Open `http://localhost:8000` in your browser and click **Start Mic** (or **Simulate** to preview without a microphone).
+
+## GitHub Pages Deployment
+
+This repository includes `.github/workflows/deploy.yml` to automatically deploy the app over HTTPS to GitHub Pages on every push to `main`:
+
+1. Go to **Settings → Pages** in your GitHub repository.
+2. Under **Build and deployment → Source**, select **GitHub Actions**.
+3. Push to `main` (or trigger **Deploy to GitHub Pages** manually under **Actions**).
 
 ## Calibration Note
 
