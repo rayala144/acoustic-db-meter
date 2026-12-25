@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Acoustic dB Meter — Real-Time Sound Level &amp; Stream</title>
-  <meta name="description" content="Real-time IEC 61672-1 decibel meter with A/C/Z weighting, live stream graph, level bar, spectrum analyzer, and real-life sound labels." />
+  <meta name="description" content="Educational sound-level estimator with A/C/Z weighting, live stream graph, level bar, spectrum analyzer, and real-life sound labels." />
   <meta name="theme-color" content="#090d16" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -82,7 +82,7 @@
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Acoustic dB Meter</h1>
-            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">IEC 61672-1</span>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">Educational estimate</span>
             <span id="statusBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
               <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
               <span id="statusText">READY</span>
@@ -115,7 +115,7 @@
           Reset
         </button>
 
-        <button id="btnExport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Download session log as CSV">
+        <button id="btnExport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Download all logged segments as CSV, including input source and settings">
           Export CSV
         </button>
 
@@ -150,7 +150,7 @@
         <div class="lg:col-span-5 flex flex-col justify-between space-y-2">
           <div class="flex items-center gap-2">
             <span id="metricTag" class="mono text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">LAF</span>
-            <span id="zonePill" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Safe</span>
+            <span id="zonePill" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">No input</span>
             <span id="sampleRateTag" class="mono text-[11px] text-slate-500 ml-auto">-- Hz</span>
           </div>
 
@@ -173,16 +173,17 @@
               🤫
             </div>
             <div>
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Real-Life Equivalent</div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Illustrative Sound Comparison</div>
               <div id="contextTitle" class="text-lg sm:text-xl font-bold text-white mt-0.5">Waiting for audio input</div>
-              <p id="contextDesc" class="text-xs sm:text-sm text-slate-400 mt-1">Click <strong class="text-slate-200">Start Mic</strong> for live room measurement or <strong class="text-slate-200">Simulate</strong> to preview.</p>
+              <p id="contextDesc" class="text-xs sm:text-sm text-slate-400 mt-1">Click <strong class="text-slate-200">Start Mic</strong> for a microphone estimate or <strong class="text-slate-200">Simulate</strong> to preview.</p>
             </div>
           </div>
 
           <div class="sm:text-right shrink-0 border-t sm:border-t-0 sm:border-l border-slate-800 pt-3 sm:pt-0 sm:pl-5">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">NIOSH Safe Limit</div>
-            <div id="exposureLimit" class="mono text-base sm:text-lg font-bold text-emerald-400 mt-0.5">No limit</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">85 dBA = 8 hr (3 dB rule)</div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Measurement limitations</div>
+            <div class="text-sm font-bold text-amber-300 mt-0.5">Educational use only</div>
+            <div class="text-xs text-slate-400 mt-1 max-w-[220px]">Browser readings are approximate; simulation is illustrative, not measured sound or a weighting-filter test. Do not use for hearing safety or compliance.</div>
+            <a class="text-[11px] text-sky-300 underline mt-1 inline-block" href="https://www.cdc.gov/niosh/noise/about/noise.html" target="_blank" rel="noopener noreferrer">NIOSH occupational noise guidance</a>
           </div>
         </div>
       </div>
@@ -243,7 +244,7 @@
           <div id="statPeak" class="mono text-xl sm:text-2xl font-bold text-rose-400 mt-1">--.-</div>
         </div>
         <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3.5">
-          <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Leq (Energy Avg)</div>
+          <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Segment Leq (Estimate)</div>
           <div id="statLeq" class="mono text-xl sm:text-2xl font-bold text-sky-400 mt-1">--.-</div>
         </div>
       </div>
@@ -256,7 +257,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 class="text-sm sm:text-base font-semibold text-white">Real-Time dB Stream</h2>
-            <p class="text-xs text-slate-400">Continuous time-series with NIOSH 85 dB &amp; Leq reference lines (hover to inspect)</p>
+            <p class="text-xs text-slate-400">Current segment only; changing input or settings starts a new segment. CSV retains all segments until Reset. In A mode, 85 dBA is an educational reference, not a safe-time determination.</p>
           </div>
           <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
             <button type="button" data-window="30" class="win-btn px-2.5 py-1 rounded-md text-xs font-medium bg-sky-500/20 text-sky-300">30s</button>
@@ -328,7 +329,7 @@
           </div>
           <input id="calSlider" type="range" min="60" max="130" step="0.5" value="94" class="w-full" />
           <p class="text-[11px] text-slate-400 leading-relaxed">
-            Browsers output digital full-scale (<span class="mono text-slate-300">dBFS</span>) without knowing your hardware microphone's physical sensitivity. Default <span class="mono text-slate-300">+94.0 dB</span> assumes 0 dBFS = 1 Pa (94 dB SPL). For absolute accuracy, match this offset against a 94 dB acoustic calibrator or dedicated Class 1/2 SPL meter.
+            Browsers output digital full-scale (<span class="mono text-slate-300">dBFS</span>) without knowing your hardware microphone's physical sensitivity. Default <span class="mono text-slate-300">+94.0 dB</span> assumes 0 dBFS = 1 Pa (94 dB SPL). A calibration reference may improve the estimate but does not certify the browser or microphone as an IEC-compliant meter.
           </p>
         </div>
       </div>
@@ -336,7 +337,7 @@
       <!-- Real-Life Reference Scale -->
       <div class="lg:col-span-5 bg-slate-900/80 border border-slate-800/90 rounded-2xl p-5 flex flex-col">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-sm sm:text-base font-semibold text-white">Real-Life Sound Scale</h2>
+          <h2 class="text-sm sm:text-base font-semibold text-white">Illustrative Sound Scale</h2>
           <span class="text-[11px] text-slate-400">CDC / NIOSH / AAA</span>
         </div>
         <div id="referenceList" class="space-y-1.5 overflow-y-auto pr-1 text-xs">
@@ -355,19 +356,19 @@
       // 1. Grounded Real-Life Sound Benchmarks (CDC / NIOSH / AAA)
       // =========================================================================
       const SOUND_BANDS = [
-        { min: -Infinity, max: 15,  range: '0–15 dB',   icon: '🍃', title: 'Threshold of hearing',       desc: 'Normal breathing or an anechoic chamber.',              zone: 'Safe',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', limit: 'No limit' },
-        { min: 15,        max: 25,  range: '15–25 dB',  icon: '🌿', title: 'Leaves rustling',            desc: 'Faint outdoor breeze or whispering from 5 feet away.',  zone: 'Safe',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', limit: 'No limit' },
-        { min: 25,        max: 35,  range: '25–35 dB',  icon: '🤫', title: 'Soft whisper',               desc: 'Very quiet bedroom or hushed indoor space.',            zone: 'Safe',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', limit: 'No limit' },
-        { min: 35,        max: 45,  range: '35–45 dB',  icon: '📚', title: 'Quiet like a library',       desc: 'Quiet library, empty classroom, or residential night.',  zone: 'Safe',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', limit: 'No limit' },
-        { min: 45,        max: 55,  range: '45–55 dB',  icon: '🌧️', title: 'Moderate rainfall',          desc: 'Light rain, refrigerator hum, or large quiet office.',  zone: 'Safe',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', limit: 'No limit' },
-        { min: 55,        max: 65,  range: '55–65 dB',  icon: '💬', title: 'Normal conversation',        desc: 'Typical speech at 3 feet or a running dishwasher.',     zone: 'Moderate',  badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30',             limit: 'No limit' },
-        { min: 65,        max: 75,  range: '65–75 dB',  icon: '📺', title: 'TV audio / Vacuum cleaner',  desc: 'Freeway traffic at a distance or household vacuum.',    zone: 'Moderate',  badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30',             limit: 'Safe (<70 dB)' },
-        { min: 75,        max: 85,  range: '75–85 dB',  icon: '🚗', title: 'City traffic',               desc: 'Busy urban street, alarm clock, or ringing telephone.',  zone: 'Loud',      badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',       limit: '8+ hrs' },
-        { min: 85,        max: 95,  range: '85–95 dB',  icon: '🥤', title: 'Heavy traffic / Blender',    desc: 'Exceeds NIOSH 85 dBA 8-hour recommended exposure limit.', zone: 'Loud',    badgeClass: 'bg-orange-500/15 text-orange-300 border-orange-500/30',    limit: '45 min – 8 hr' },
-        { min: 95,        max: 105, range: '95–105 dB', icon: '🏍️', title: 'Motorcycle / Subway train',  desc: 'Car horn at 5 m, hand drill, or approaching subway.',    zone: 'Hazardous', badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',          limit: '5 – 45 min' },
-        { min: 105,       max: 115, range: '105–115 dB',icon: '🎸', title: 'Rock concert / Chainsaw',    desc: 'Power saw or max-volume earbuds; hearing protection advised.', zone: 'Hazardous', badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',     limit: '< 5 min' },
-        { min: 115,       max: 130, range: '115–130 dB',icon: '🚨', title: 'Ambulance siren / Thunder',  desc: 'Pneumatic drill or emergency siren; rapid damage risk.', zone: 'Extreme',   badgeClass: 'bg-red-500/20 text-red-300 border-red-500/40',             limit: '< 10 sec' },
-        { min: 130,       max: Infinity, range: '130+ dB', icon: '✈️', title: 'Jackhammer / Jet takeoff', desc: 'Past pain threshold; immediate hearing injury risk.',   zone: 'Extreme',   badgeClass: 'bg-red-500/20 text-red-300 border-red-500/40',             limit: 'Immediate risk' }
+        { min: -Infinity, max: 15,  range: '0–15 dB',   icon: '🍃', title: 'Threshold of hearing',       desc: 'Normal breathing or an anechoic chamber.',              zone: 'Low',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+        { min: 15,        max: 25,  range: '15–25 dB',  icon: '🌿', title: 'Leaves rustling',            desc: 'Faint outdoor breeze or whispering from 5 feet away.',  zone: 'Low',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+        { min: 25,        max: 35,  range: '25–35 dB',  icon: '🤫', title: 'Soft whisper',               desc: 'Very quiet bedroom or hushed indoor space.',            zone: 'Low',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+        { min: 35,        max: 45,  range: '35–45 dB',  icon: '📚', title: 'Quiet like a library',       desc: 'Quiet library, empty classroom, or residential night.',  zone: 'Low',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+        { min: 45,        max: 55,  range: '45–55 dB',  icon: '🌧️', title: 'Moderate rainfall',          desc: 'Light rain, refrigerator hum, or large quiet office.',  zone: 'Low',      badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+        { min: 55,        max: 65,  range: '55–65 dB',  icon: '💬', title: 'Normal conversation',        desc: 'Typical speech at 3 feet or a running dishwasher.',     zone: 'Moderate',  badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
+        { min: 65,        max: 75,  range: '65–75 dB',  icon: '📺', title: 'TV audio / Vacuum cleaner',  desc: 'Freeway traffic at a distance or household vacuum.',    zone: 'Moderate',  badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30' },
+        { min: 75,        max: 85,  range: '75–85 dB',  icon: '🚗', title: 'City traffic',               desc: 'Busy urban street, alarm clock, or ringing telephone.',  zone: 'Loud',      badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+        { min: 85,        max: 95,  range: '85–95 dB',  icon: '🥤', title: 'Heavy traffic / Blender',    desc: 'Illustrative range for heavy traffic and similar sounds.', zone: 'Loud',    badgeClass: 'bg-orange-500/15 text-orange-300 border-orange-500/30' },
+        { min: 95,        max: 105, range: '95–105 dB', icon: '🏍️', title: 'Motorcycle / Subway train',  desc: 'Car horn at 5 m, hand drill, or approaching subway.',    zone: 'Very loud', badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
+        { min: 105,       max: 115, range: '105–115 dB',icon: '🎸', title: 'Rock concert / Chainsaw',    desc: 'Example: power saw or very loud audio.', zone: 'Very loud', badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
+        { min: 115,       max: 130, range: '115–130 dB',icon: '🚨', title: 'Ambulance siren / Thunder',  desc: 'Example: pneumatic drill or emergency siren.', zone: 'Extreme',   badgeClass: 'bg-red-500/20 text-red-300 border-red-500/40' },
+        { min: 130,       max: Infinity, range: '130+ dB', icon: '✈️', title: 'Jackhammer / Jet takeoff', desc: 'Example: extremely loud industrial or aircraft noise.',   zone: 'Extreme',   badgeClass: 'bg-red-500/20 text-red-300 border-red-500/40' }
       ];
 
       // =========================================================================
@@ -486,7 +487,8 @@
 
         // History for graph & CSV export
         history: [], // { t: ms, db: number, leq: number }
-        csvLog: [],  // { iso: string, db: number, leq: number, weight: string }
+        csvLog: [],  // Rows retain their input source, settings and segment.
+        segment: 0,
         lastCsvTime: 0,
 
         // Simulation state
@@ -531,7 +533,6 @@
         contextIcon: document.getElementById('contextIcon'),
         contextTitle: document.getElementById('contextTitle'),
         contextDesc: document.getElementById('contextDesc'),
-        exposureLimit: document.getElementById('exposureLimit'),
 
         levelBarFill: document.getElementById('levelBarFill'),
         peakHoldMarker: document.getElementById('peakHoldMarker'),
@@ -610,6 +611,8 @@
           el.btnMicLabel.textContent = 'Start Mic';
           el.btnSimLabel.textContent = 'Simulate';
           el.btnPause.disabled = true;
+          el.zonePill.textContent = state.currentDb === null ? 'No input' : 'Stopped';
+          el.zonePill.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
         } else if (state.paused) {
           el.statusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
           el.statusText.textContent = 'PAUSED';
@@ -633,18 +636,6 @@
           el.btnPauseLabel.textContent = 'Pause';
           el.btnPause.disabled = false;
         }
-      }
-
-      function nioshSafeTime(db) {
-        if (db < 80) return 'No 8h limit';
-        // NIOSH REL: 85 dBA = 8 hours, 3 dB exchange rate
-        const hours = 8 / Math.pow(2, (db - 85) / 3);
-        if (hours >= 24) return '24+ hrs';
-        if (hours >= 1) return `${hours.toFixed(1)} hrs`;
-        const mins = hours * 60;
-        if (mins >= 1) return `${Math.round(mins)} min`;
-        const secs = mins * 60;
-        return `${Math.max(1, Math.round(secs))} sec`;
       }
 
       function getBandIndex(db) {
@@ -695,6 +686,7 @@
           el.sampleRateTag.textContent = `${ctx.sampleRate} Hz`;
 
           state.mode = 'mic';
+          beginSegment();
           state.paused = false;
           state.lastFrameTime = performance.now();
           updateStatusUI();
@@ -710,6 +702,7 @@
         stopAudio();
         hideAlert();
         state.mode = 'sim';
+        beginSegment();
         state.paused = false;
         state.lastFrameTime = performance.now();
         state.simLastSwitch = performance.now();
@@ -739,21 +732,42 @@
         updateStatusUI();
       }
 
-      function resetStats() {
+      function beginSegment() {
+        state.segment += 1;
+        state.currentDb = null;
+        state.currentDbfs = null;
+        state.expPower = 1e-12;
+        state.peakHoldTime = 0;
+        state.lastCsvTime = 0;
         state.minDb = Infinity;
         state.maxDb = -Infinity;
         state.peakDb = -Infinity;
         state.leqEnergySum = 0;
         state.leqCount = 0;
         state.history = [];
-        state.csvLog = [];
         el.statMin.textContent = '--.-';
         el.statMax.textContent = '--.-';
         el.statPeak.textContent = '--.-';
         el.statLeq.textContent = '--.-';
         el.peakHoldInline.textContent = '--.-';
         el.peakHoldMarker.style.opacity = '0';
+        el.dbValue.textContent = '--.-';
+        el.dbfsValue.textContent = '--.- dBFS';
+        el.zonePill.textContent = 'No input';
+        el.zonePill.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
+        el.contextIcon.textContent = '🤫';
+        el.contextTitle.textContent = 'Waiting for audio input';
+        el.contextDesc.textContent = 'Start or resume an input to see approximate levels.';
+        el.levelBarFill.style.width = '0%';
+        lastBandIdx = -1;
+        renderReferenceList(-1);
         drawStream();
+        drawSpectrum(null);
+      }
+
+      function resetStats() {
+        state.csvLog = [];
+        beginSegment();
       }
 
       // =========================================================================
@@ -858,7 +872,10 @@
             iso: new Date().toISOString(),
             db: db.toFixed(2),
             leq: leq.toFixed(2),
-            weight: `L${state.fWeight}${state.tWeight}`
+            weight: `L${state.fWeight}${state.tWeight}`,
+            source: state.mode === 'sim' ? 'simulated' : 'microphone',
+            segment: state.segment,
+            offset: state.calOffset.toFixed(1)
           });
         }
 
@@ -892,7 +909,7 @@
         el.peakHoldMarker.style.left = `${peakPct.toFixed(2)}%`;
         el.peakHoldMarker.style.opacity = '1';
 
-        // Real-life context & NIOSH limit
+        // Illustrative sound comparison (not a safety classification)
         const bandIdx = getBandIndex(db);
         const band = SOUND_BANDS[bandIdx];
         el.contextIcon.textContent = band.icon;
@@ -900,10 +917,6 @@
         el.contextDesc.textContent = band.desc;
         el.zonePill.textContent = band.zone;
         el.zonePill.className = `text-xs font-semibold px-2.5 py-0.5 rounded-full border ${band.badgeClass}`;
-        el.exposureLimit.textContent = nioshSafeTime(db);
-        el.exposureLimit.className = `mono text-base sm:text-lg font-bold mt-0.5 ${
-          db >= 100 ? 'text-rose-400' : db >= 85 ? 'text-orange-400' : db >= 75 ? 'text-amber-400' : 'text-emerald-400'
-        }`;
 
         if (bandIdx !== lastBandIdx) {
           lastBandIdx = bandIdx;
@@ -951,7 +964,7 @@
         [20, 40, 60, 70, 85, 100, 120].forEach((val) => {
           const y = Math.round(yForDb(val)) + 0.5;
           ctx.beginPath();
-          if (val === 85) {
+          if (val === 85 && state.fWeight === 'A') {
             ctx.strokeStyle = 'rgba(249, 115, 22, 0.45)';
             ctx.setLineDash([4, 4]);
           } else if (val === 70) {
@@ -966,14 +979,16 @@
           ctx.stroke();
           ctx.setLineDash([]);
 
-          ctx.fillStyle = val === 85 ? '#fb923c' : '#64748b';
+          ctx.fillStyle = val === 85 && state.fWeight === 'A' ? '#fb923c' : '#64748b';
           ctx.fillText(`${val}`, padL - 6, y);
         });
 
-        // NIOSH 85 dB label
-        ctx.textAlign = 'left';
-        ctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
-        ctx.fillText('NIOSH 85 dB', padL + 6, yForDb(85) - 8);
+        // Occupational A-weighted reference, not an exposure assessment.
+        if (state.fWeight === 'A') {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = 'rgba(251, 146, 60, 0.85)';
+          ctx.fillText('85 dBA reference', padL + 6, yForDb(85) - 8);
+        }
 
         // X-axis time labels
         const winMs = state.streamWindowSec * 1000;
@@ -1154,8 +1169,8 @@
           showAlert('No measurements logged yet. Start the microphone or simulation first.', 'warn');
           return;
         }
-        const rows = ['timestamp_utc,level_db,leq_db,weighting'];
-        state.csvLog.forEach(r => rows.push(`${r.iso},${r.db},${r.leq},${r.weight}`));
+        const rows = ['timestamp_utc,level_db,leq_db,weighting,input_source,segment,calibration_offset_db'];
+        state.csvLog.forEach(r => rows.push(`${r.iso},${r.db},${r.leq},${r.weight},${r.source},${r.segment},${r.offset}`));
         const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1188,7 +1203,9 @@
       };
       document.querySelectorAll('.fw-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          if (state.fWeight === btn.dataset.fweight) return;
           state.fWeight = btn.dataset.fweight;
+          beginSegment();
           document.querySelectorAll('.fw-btn').forEach(b => {
             b.className = b === btn
               ? 'fw-btn py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition'
@@ -1208,7 +1225,9 @@
       };
       document.querySelectorAll('.tw-btn').forEach(btn => {
         btn.addEventListener('click', () => {
+          if (state.tWeight === btn.dataset.tweight) return;
           state.tWeight = btn.dataset.tweight;
+          beginSegment();
           document.querySelectorAll('.tw-btn').forEach(b => {
             b.className = b === btn
               ? 'tw-btn py-2 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition'
@@ -1221,7 +1240,10 @@
 
       // Calibration Controls
       function setCalibration(val) {
-        state.calOffset = Math.max(60, Math.min(130, Math.round(val * 2) / 2));
+        const next = Math.max(60, Math.min(130, Math.round(val * 2) / 2));
+        if (next === state.calOffset) return;
+        state.calOffset = next;
+        beginSegment();
         el.calSlider.value = state.calOffset;
         const formatted = `+${state.calOffset.toFixed(1)} dB`;
         el.calBadge.textContent = formatted;

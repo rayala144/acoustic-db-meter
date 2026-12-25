@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+const repo = process.argv[2] || process.cwd();
+const source=fs.readFileSync(path.join(repo,'index.html'),'utf8');
+const script=source.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
+assert(!/NIOSH Safe Limit|No 8h limit|>No limit<|>Safe<|nioshSafeTime/.test(source));
+assert(source.includes('Do not use for hearing safety or compliance'));
+let now=1000, id=0, download, drawCalls=0, graphLabels=[];
+const raf=new Map(), elements=new Map();
+const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),fillText:(text)=>graphLabels.push(text),roundRect:()=>drawCalls++},{get:(o,k)=>k in o?o[k]:()=>drawCalls++});
+const element=(id,initial='')=>({id,textContent:initial,style:{},className:'',classList:{add(){},remove(){}},dataset:{},listeners:{},addEventListener(t,f){this.listeners[t]=f},click(){return this.listeners.click?.()},getContext:()=>ctx,parentElement:{getBoundingClientRect:()=>({width:650,height:250})},getBoundingClientRect:()=>({left:0,width:650,height:250})});
+for(const m of source.matchAll(/id="([^"]+)"[^>]*>([^<]*)/g))elements.set(m[1],element(m[1],m[2].trim()));
+const buttons={'.fw-btn':['A','C','Z'].map(fweight=>({...element('fw'),dataset:{fweight}})),'.tw-btn':['F','S','I'].map(tweight=>({...element('tw'),dataset:{tweight}})),'.win-btn':[30,60,120].map(window=>({...element('win'),dataset:{window}}))};
+const document={getElementById:id=>elements.get(id)??null,querySelectorAll:s=>buttons[s]??[],createElement:()=>({click(){}}),body:{appendChild(){},removeChild(){}}};
+const sandbox={document,navigator:{userAgent:'test',mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}},performance:{now:()=>now},requestAnimationFrame:f=>{raf.set(++id,f);return id},cancelAnimationFrame:i=>raf.delete(i),Blob,URL:{createObjectURL:b=>{download=b;return 'blob:test'},revokeObjectURL(){}},localStorage:{getItem:()=>null},console};
+sandbox.window={devicePixelRatio:1,addEventListener(){},matchMedia:()=>({matches:false}),navigator:sandbox.navigator,AudioContext:class{sampleRate=48000;state='running';createMediaStreamSource(){return {connect(){}}}createAnalyser(){return {fftSize:4096,frequencyBinCount:2048,getFloatTimeDomainData(a){a.fill(0.001)},getByteFrequencyData(a){a.fill(64)}}}close(){return Promise.resolve()}}};
+vm.runInNewContext(script,sandbox);
+const get=id=>elements.get(id).textContent;
+const click=id=>elements.get(id).click();
+function advance(n=8){for(let i=0;i<n;i++){now+=100;const current=[...raf.values()];raf.clear();current.forEach(f=>f(now));}}
+async function rows(){click('btnExport');const lines=(await download.text()).split('\n');const headers=lines.shift().split(',');return lines.map(l=>Object.fromEntries(l.split(',').map((x,i)=>[headers[i],x])));}
+assert.equal(get('zonePill'),'No input');
+click('btnSim');advance();assert.equal(get('statusText'),'SIMULATED');assert(Number.isFinite(Number(get('dbValue'))));assert(drawCalls>0);assert(graphLabels.includes('85 dBA reference'));
+let a=await rows();assert(a.length>=1 && a.every(r=>r.input_source==='simulated'&&r.weighting==='LAF'));
+click('btnPause');graphLabels=[];buttons['.fw-btn'][1].click();assert.equal(get('dbValue'),'--.-');assert.equal(get('statLeq'),'--.-');assert.equal(get('dbUnit'),'dBC');assert(!graphLabels.includes('85 dBA reference'));click('btnPause');advance();
+buttons['.fw-btn'][2].click();advance();let c=await rows();assert.deepEqual([...new Set(c.map(r=>r.weighting))],['LAF','LCF','LZF']);assert.equal(new Set(c.map(r=>r.segment)).size,3);
+click('btnSim');assert.equal(get('zonePill'),'Stopped');
+click('btnMic');await new Promise(resolve=>setImmediate(resolve));advance();assert.equal(get('statusText'),'MIC LIVE');let d=await rows();assert.deepEqual([...new Set(d.map(r=>r.input_source))],['simulated','microphone']);assert.equal(new Set(d.map(r=>r.segment)).size,4);
+click('btnCalUp');advance();let e=await rows();assert.equal(e.at(-1).calibration_offset_db,'94.5');assert.equal(new Set(e.map(r=>r.segment)).size,5);
+click('btnPause');click('btnReset');assert.equal(get('dbValue'),'--.-');click('btnExport');assert.match(get('alertMessage'),/No measurements logged/);
+console.log('PASS: idle, simulated A/C/Z, mock microphone, draw calls, pause/reset, segmented CSV provenance, calibration change.');
+const sw=fs.readFileSync(path.join(repo,'sw.js'),'utf8');const events={};let deleted=[];let promise;vm.runInNewContext(sw,{self:{addEventListener:(k,f)=>events[k]=f,clients:{claim(){}},skipWaiting(){}},caches:{keys:async()=>['acoustic-db-meter-v1','acoustic-db-meter-v2','unrelated-project'],delete:async k=>deleted.push(k)}});events.activate({waitUntil:p=>promise=p});await promise;assert.deepEqual(deleted,['acoustic-db-meter-v1']);console.log('PASS: service worker preserves unrelated caches.');
